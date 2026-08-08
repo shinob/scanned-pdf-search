@@ -1,0 +1,12 @@
+# Python仮想環境
+.venv/
+
+# NDLOCR-Lite（cloneしたリポジトリ）
+ndlocr-lite/
+
+# スキャンPDFおよびOCR結果（機密情報を含みうるためgit管理対象外）
+PDF/
+PDF-ocr/
+
+# macOS
+.DS_Store
