@@ -33,8 +33,13 @@ def open_pdf(path: Path) -> None:
 
 
 def iter_matches(search_term: str, root_dir: Path | None = None):
-    """root_dir配下（省略時はSEARCH_DIR全体）を検索する。日付フォルダ等で絞り込みたい場合はroot_dirを指定する。"""
-    needle = search_term.lower()
+    """root_dir配下（省略時はSEARCH_DIR全体）を検索する。日付フォルダ等で絞り込みたい場合はroot_dirを指定する。
+
+    search_termを空白区切りで複数キーワードに分割し、全キーワードがファイル内の
+    どこか（行をまたいでも可）に含まれる場合にマッチとする（AND検索）。
+    マッチしたファイルについては、いずれかのキーワードを含む行を1件ずつ返す。
+    """
+    keywords = search_term.lower().split()
     search_root = root_dir if root_dir is not None else SEARCH_DIR
     for dirpath, _dirnames, filenames in os.walk(search_root):
         for name in filenames:
@@ -43,16 +48,21 @@ def iter_matches(search_term: str, root_dir: Path | None = None):
             file_path = Path(dirpath) / name
             try:
                 with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-                    for line_no, line in enumerate(f, start=1):
-                        if needle in line.lower():
-                            yield file_path, line_no
+                    lines = f.readlines()
             except OSError:
                 continue
+            content_lower = "".join(lines).lower()
+            if not all(keyword in content_lower for keyword in keywords):
+                continue
+            for line_no, line in enumerate(lines, start=1):
+                line_lower = line.lower()
+                if any(keyword in line_lower for keyword in keywords):
+                    yield file_path, line_no
 
 
 def main() -> int:
     if len(sys.argv) < 2:
-        print(f"使用法: {sys.argv[0]} <検索したい文字> [日付(YYYY-MM-DD)]")
+        print(f"使用法: {sys.argv[0]} <検索したい文字（空白区切りでAND検索）> [日付(YYYY-MM-DD)]")
         return 1
 
     search_term = sys.argv[1]

@@ -15,5 +15,8 @@ ndlocr-lite/
 PDF/
 PDF-ocr/
 
+# 開発者向けメモ（設計判断の経緯など、リポジトリ管理対象外）
+project.md
+
 # macOS
 .DS_Store

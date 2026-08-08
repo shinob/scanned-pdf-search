@@ -17,7 +17,6 @@ PDFSearch/
 ├── templates/              # Webアプリ用HTMLテンプレート
 ├── requirements.txt        # Webアプリの依存関係（Flask）
 ├── SETUP.md              # 環境構築手順（Python仮想環境・NDLOCR-Lite導入）
-├── project.md            # 設計方針（経緯・理由の記録）
 ├── ndlocr-lite/           # OCRエンジン本体（gitignore対象、SETUP.mdの手順でclone）
 ├── .venv/                 # Python仮想環境（gitignore対象）
 ├── PDF/
@@ -92,6 +91,3 @@ python app.py
 - 日付ごとにPDFをアップロードすると、その場でOCRが実行される（`PDF/<日付>/` に保存され、`PDF-ocr/<日付>/` に `.json` と `_text.pdf` が生成される）
 - 検索画面で文字列検索すると、ヒットした文書が一覧表示され（同一文書内の複数ヒットは1件に集約）、`_text.pdf` をブラウザ内で直接閲覧できる
 
-## 設計方針・背景
-
-OCRエンジンの選定理由（`yomitoku`ではなくNDLOCR-Liteを採用した経緯）や、表示PDFを`_text.pdf`に変更した理由など、設計上の判断は [project.md](./project.md) を参照。
