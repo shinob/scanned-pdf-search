@@ -154,6 +154,18 @@ deactivate
 無効化後は `which python3` の結果がシステム標準（`/usr/bin/python3`）などに
 戻ることを確認してください。
 
+## Webアプリ（Flask）を使う場合
+
+`app.py`（ブラウザからアップロード・検索できるWebアプリ）を使う場合は、
+`.venv` を有効化した状態で追加の依存関係（Flask）をインストールします。
+Mac/Linux・Windows共通の手順です。
+
+```bash
+pip install -r requirements.txt
+```
+
+起動方法・使い方は [README.md](./README.md) の「Webアプリ」章を参照してください。
+
 ## Windows向け手順
 
 上記1〜7章はMac（Homebrew）向けの手順です。WindowsにはHomebrewに相当する

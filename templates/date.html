@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ date }} - PDFSearch{% endblock %}
+{% block content %}
+<h1>{{ date }}</h1>
+
+<p><a href="{{ url_for('search', date=date) }}">この日付内を検索</a></p>
+
+<form class="upload form-row" action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data">
+  <input type="hidden" name="date" value="{{ date }}">
+  <input type="file" name="files" accept="application/pdf" multiple required>
+  <button type="submit">追加アップロードしてOCR実行</button>
+</form>
+
+{% if pdfs %}
+<table>
+  <tr><th>ファイル名</th><th>OCR</th><th></th></tr>
+  {% for pdf in pdfs %}
+  <tr>
+    <td>{{ pdf.name }}</td>
+    <td>
+      {% if pdf.ocr_done %}<span class="badge-ok">検索可能</span>
+      {% else %}<span class="badge-pending">未処理</span>{% endif %}
+    </td>
+    <td><a href="{{ url_for('view_pdf', date=date, filename=pdf.view_name) }}" target="_blank">開く</a></td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>このフォルダにはまだPDFがありません。</p>
+{% endif %}
+{% endblock %}

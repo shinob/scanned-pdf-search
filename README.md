@@ -11,8 +11,11 @@ PDFSearch/
 ├── setup.sh               # 環境構築の自動化スクリプト（Mac/Linux）
 ├── convert_PDF2TXT.sh     # OCR実行（Mac/Linux、Bash）
 ├── search_PDF.sh          # 検索（Mac/Linux、Bash）
-├── convert_PDF2TXT.py     # OCR実行（Windows含む全OS、Python版）
-├── search_PDF.py          # 検索（Windows含む全OS、Python版）
+├── convert_PDF2TXT.py     # OCR実行（Windows含む全OS、Python版。app.pyからも再利用）
+├── search_PDF.py          # 検索（Windows含む全OS、Python版。app.pyからも再利用）
+├── app.py                 # WebアプリのFlask本体（localhost限定）
+├── templates/              # Webアプリ用HTMLテンプレート
+├── requirements.txt        # Webアプリの依存関係（Flask）
 ├── SETUP.md              # 環境構築手順（Python仮想環境・NDLOCR-Lite導入）
 ├── project.md            # 設計方針（経緯・理由の記録）
 ├── ndlocr-lite/           # OCRエンジン本体（gitignore対象、SETUP.mdの手順でclone）
@@ -32,6 +35,7 @@ PDFSearch/
 
 - **Mac / Linux**: `setup.sh` / `convert_PDF2TXT.sh` / `search_PDF.sh`（Bash）を使用
 - **Windows**: `convert_PDF2TXT.py` / `search_PDF.py`（Python版、同じ動作）を使用。環境構築は手動（[SETUP.md](./SETUP.md) のWindows向け手順を参照）
+- **Webアプリ（`app.py`）**: Pythonが動く環境であればOSを問わず利用可能
 
 ## セットアップ
 
@@ -66,11 +70,27 @@ Windowsの場合は手動セットアップが必要。手順は [SETUP.md](./SE
 3. テキストを検索して該当PDFを開く。
 
    ```bash
-   ./search_PDF.sh "検索したい文字"          # Mac/Linux
-   python search_PDF.py "検索したい文字"     # Windows（または python3）
+   ./search_PDF.sh "検索したい文字"                       # Mac/Linux
+   python search_PDF.py "検索したい文字"                  # Windows（または python3）
+   ./search_PDF.sh "検索したい文字" 2026-08-08             # 日付で絞り込む場合
    ```
 
-   `PDF-ocr/` 配下の `.json` を検索し、ヒットした文書の `_text.pdf`（検索可能なテキストレイヤー入りPDF）を規定のアプリケーションで開く。`_text.pdf` 自体は検索対象から除外される。
+   `PDF-ocr/` 配下の `.json` を検索し、ヒットした文書の `_text.pdf`（検索可能なテキストレイヤー入りPDF）を規定のアプリケーションで開く。`_text.pdf` 自体は検索対象から除外される。第2引数に `YYYY-MM-DD` 形式の日付を指定すると、その日付フォルダ（`PDF-ocr/<日付>/`）配下のみを検索対象にできる。
+
+## Webアプリ
+
+CLIとは別に、ブラウザからPDFのアップロード・閲覧・検索ができるFlask製のWebアプリも用意している（`app.py`）。内部では `convert_PDF2TXT.py` の `run_ocr()` と `search_PDF.py` の `iter_matches()` をそのまま再利用しており、CLIと同じロジックで動作する。
+
+```bash
+source .venv/bin/activate        # Mac/Linux（Windowsは .venv\Scripts\activate）
+pip install -r requirements.txt  # 初回のみ（Flaskを導入）
+python app.py
+```
+
+起動後、ブラウザで `http://127.0.0.1:8000` を開く。`127.0.0.1`（localhost）限定で待ち受けており、他の端末からはアクセスできない設計。
+
+- 日付ごとにPDFをアップロードすると、その場でOCRが実行される（`PDF/<日付>/` に保存され、`PDF-ocr/<日付>/` に `.json` と `_text.pdf` が生成される）
+- 検索画面で文字列検索すると、ヒットした文書が一覧表示され（同一文書内の複数ヒットは1件に集約）、`_text.pdf` をブラウザ内で直接閲覧できる
 
 ## 設計方針・背景
 

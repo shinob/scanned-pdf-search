@@ -13,6 +13,10 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 
 
+class SetupError(RuntimeError):
+    """`.venv` や NDLOCR-Lite が未セットアップの場合に送出する。"""
+
+
 def resolve_venv_python() -> Path | None:
     candidates = [
         SCRIPT_DIR / ".venv" / "bin" / "python",
@@ -33,47 +37,53 @@ def detect_device() -> str:
     return "cpu"
 
 
-def main() -> int:
+def run_ocr(source_dir: Path, target_dir: Path, device: str | None = None) -> None:
+    """source_dir直下のPDFをOCRし、target_dirに .json と _text.pdf を出力する。
+
+    convert_PDF2TXT.sh 相当の処理本体。CLI(main)とWebアプリの両方から呼ばれる。
+    """
     venv_python = resolve_venv_python()
     if venv_python is None:
-        print("Error: .venv が見つかりません。SETUP.md を参照してセットアップしてください。", file=sys.stderr)
-        return 1
-
-    source_dir = SCRIPT_DIR / "PDF"
-    target_base = SCRIPT_DIR / "PDF-ocr"
-
-    device = detect_device()
-    print(f"Using OCR device: {device}")
+        raise SetupError(".venv が見つかりません。SETUP.md を参照してセットアップしてください。")
 
     ndlocr_script = SCRIPT_DIR / "ndlocr-lite" / "src" / "ocr.py"
     if not ndlocr_script.is_file():
-        print(
-            f"Error: NDLOCR-Lite が見つかりません ({ndlocr_script})。SETUP.md を参照してセットアップしてください。",
-            file=sys.stderr,
-        )
-        return 1
+        raise SetupError(f"NDLOCR-Lite が見つかりません ({ndlocr_script})。SETUP.md を参照してセットアップしてください。")
 
-    for dirpath, _dirnames, filenames in os.walk(source_dir):
+    target_dir.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [
+            str(venv_python),
+            str(ndlocr_script),
+            "--sourcedir", str(source_dir),
+            "--output", str(target_dir),
+            "--device", device or detect_device(),
+            "--json-only",
+        ],
+        check=True,
+    )
+
+
+def main() -> int:
+    source_root = SCRIPT_DIR / "PDF"
+    target_root = SCRIPT_DIR / "PDF-ocr"
+    device = detect_device()
+    print(f"Using OCR device: {device}")
+
+    for dirpath, _dirnames, filenames in os.walk(source_root):
         dir_path = Path(dirpath)
         if not any(name.endswith(".pdf") for name in filenames):
             continue
 
-        rel_path = dir_path.relative_to(source_dir)
-        target_dir = target_base / rel_path
-        target_dir.mkdir(parents=True, exist_ok=True)
+        rel_path = dir_path.relative_to(source_root)
+        target_dir = target_root / rel_path
 
         print(f"Processing: {dir_path} -> {target_dir}")
-        subprocess.run(
-            [
-                str(venv_python),
-                str(ndlocr_script),
-                "--sourcedir", str(dir_path),
-                "--output", str(target_dir),
-                "--device", device,
-                "--json-only",
-            ],
-            check=True,
-        )
+        try:
+            run_ocr(dir_path, target_dir, device)
+        except SetupError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 1
 
     return 0
 

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}日付一覧 - PDFSearch{% endblock %}
+{% block content %}
+<h1>日付一覧</h1>
+
+<form class="upload form-row" action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data">
+  <label>日付: <input type="date" name="date" required></label>
+  <input type="file" name="files" accept="application/pdf" multiple required>
+  <button type="submit">アップロードしてOCR実行</button>
+</form>
+
+{% if years %}
+<form class="form-row" method="get" action="{{ url_for('index') }}">
+  <label>年:
+    <select name="year">
+      <option value="">すべて</option>
+      {% for y in years %}
+        <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>月:
+    <select name="month">
+      <option value="">すべて</option>
+      {% for m in months %}
+        <option value="{{ m }}" {% if m == selected_month %}selected{% endif %}>{{ m }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">絞り込む</button>
+  {% if selected_year or selected_month %}
+    <a href="{{ url_for('index') }}">クリア</a>
+  {% endif %}
+</form>
+{% endif %}
+
+{% if dates %}
+<ul class="date-list">
+  {% for date in dates %}
+    <li><a href="{{ url_for('show_date', date=date) }}">{{ date }}</a></li>
+  {% endfor %}
+</ul>
+{% elif selected_year or selected_month %}
+<p>該当する日付がありません。</p>
+{% else %}
+<p>まだPDFがありません。</p>
+{% endif %}
+{% endblock %}

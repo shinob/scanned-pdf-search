@@ -7,11 +7,21 @@ SEARCH_DIR="$SCRIPT_DIR/PDF-ocr"
 
 # 引数のチェック
 if [ -z "$1" ]; then
-    echo "使用法: $0 <検索したい文字>"
+    echo "使用法: $0 <検索したい文字> [日付(YYYY-MM-DD)]"
     exit 1
 fi
 
 SEARCH_TERM="$1"
+DATE_FILTER="$2"
+
+# 日付が指定された場合は、その日付フォルダ配下のみを検索対象にする
+if [ -n "$DATE_FILTER" ]; then
+    if ! [[ "$DATE_FILTER" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+        echo "Error: 日付はYYYY-MM-DD形式で指定してください。" >&2
+        exit 1
+    fi
+    SEARCH_DIR="$SEARCH_DIR/$DATE_FILTER"
+fi
 
 # OSに応じてPDFを開くコマンドを切り替える
 open_pdf() {

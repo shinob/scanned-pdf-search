@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -12,6 +13,8 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 SEARCH_DIR = SCRIPT_DIR / "PDF-ocr"
+
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def open_pdf(path: Path) -> None:
@@ -29,9 +32,11 @@ def open_pdf(path: Path) -> None:
         print(f"Warning: unsupported OS, please open manually: {path}")
 
 
-def iter_matches(search_term: str):
+def iter_matches(search_term: str, root_dir: Path | None = None):
+    """root_dir配下（省略時はSEARCH_DIR全体）を検索する。日付フォルダ等で絞り込みたい場合はroot_dirを指定する。"""
     needle = search_term.lower()
-    for dirpath, _dirnames, filenames in os.walk(SEARCH_DIR):
+    search_root = root_dir if root_dir is not None else SEARCH_DIR
+    for dirpath, _dirnames, filenames in os.walk(search_root):
         for name in filenames:
             if name.endswith("_text.pdf"):
                 continue
@@ -47,15 +52,23 @@ def iter_matches(search_term: str):
 
 def main() -> int:
     if len(sys.argv) < 2:
-        print(f"使用法: {sys.argv[0]} <検索したい文字>")
+        print(f"使用法: {sys.argv[0]} <検索したい文字> [日付(YYYY-MM-DD)]")
         return 1
 
     search_term = sys.argv[1]
+    date_filter = sys.argv[2] if len(sys.argv) > 2 else None
 
-    print(f"Searching for: '{search_term}' in {SEARCH_DIR}")
+    search_root = SEARCH_DIR
+    if date_filter:
+        if not _DATE_RE.match(date_filter):
+            print("Error: 日付はYYYY-MM-DD形式で指定してください。", file=sys.stderr)
+            return 1
+        search_root = SEARCH_DIR / date_filter
+
+    print(f"Searching for: '{search_term}' in {search_root}")
     print("-" * 50)
 
-    for file_path, line_no in iter_matches(search_term):
+    for file_path, line_no in iter_matches(search_term, search_root):
         print(f"Match found in: {file_path} (Line {line_no})")
 
         stem = file_path.stem

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}PDFSearch{% endblock %}</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  nav { margin-bottom: 1.5rem; }
+  nav a { margin-right: 1rem; text-decoration: none; color: #0645ad; font-weight: bold; }
+  h1 { font-size: 1.4rem; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { border-bottom: 1px solid #ddd; padding: 0.5rem; text-align: left; }
+  .flash { background: #fff3cd; border: 1px solid #ffeeba; padding: 0.75rem; margin-bottom: 1rem; border-radius: 4px; }
+  .badge-ok { color: #1a7f37; }
+  .badge-pending { color: #999; }
+  .upload { margin: 1rem 0; padding: 1rem; border: 1px dashed #ccc; border-radius: 6px; }
+  .form-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+  .form-row label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 1rem; }
+  input[type=text], input[type=date], input[type=file], select, button {
+    font: inherit;
+    font-size: 1rem;
+  }
+  input[type=text], input[type=date], select {
+    padding: 0.5rem 0.6rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+  input[type=text] { flex: 1 1 240px; }
+  button {
+    padding: 0.5rem 1.2rem;
+    border: 1px solid #0645ad;
+    border-radius: 4px;
+    background: #0645ad;
+    color: #fff;
+    cursor: pointer;
+  }
+  button:hover { background: #043a87; }
+  .date-list { list-style: none; padding: 0; margin: 1rem 0; }
+  .date-list li { border-bottom: 1px solid #eee; }
+  .date-list a { display: block; padding: 0.7rem 0.4rem; text-decoration: none; color: #0645ad; font-size: 1.05rem; }
+  .date-list a:hover { background: #f5f7fa; }
+</style>
+</head>
+<body>
+<nav>
+  <a href="{{ url_for('index') }}">日付一覧</a>
+  <a href="{{ url_for('search') }}">検索</a>
+</nav>
+{% with messages = get_flashed_messages() %}
+  {% if messages %}
+    {% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}
+  {% endif %}
+{% endwith %}
+{% block content %}{% endblock %}
+</body>
+</html>
