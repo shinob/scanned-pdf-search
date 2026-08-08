@@ -37,11 +37,7 @@ def detect_device() -> str:
     return "cpu"
 
 
-def run_ocr(source_dir: Path, target_dir: Path, device: str | None = None) -> None:
-    """source_dir直下のPDFをOCRし、target_dirに .json と _text.pdf を出力する。
-
-    convert_PDF2TXT.sh 相当の処理本体。CLI(main)とWebアプリの両方から呼ばれる。
-    """
+def _resolve_ocr_runner(device: str | None) -> tuple[Path, Path, str]:
     venv_python = resolve_venv_python()
     if venv_python is None:
         raise SetupError(".venv が見つかりません。SETUP.md を参照してセットアップしてください。")
@@ -50,6 +46,16 @@ def run_ocr(source_dir: Path, target_dir: Path, device: str | None = None) -> No
     if not ndlocr_script.is_file():
         raise SetupError(f"NDLOCR-Lite が見つかりません ({ndlocr_script})。SETUP.md を参照してセットアップしてください。")
 
+    return venv_python, ndlocr_script, device or detect_device()
+
+
+def run_ocr(source_dir: Path, target_dir: Path, device: str | None = None) -> None:
+    """source_dir直下の全PDFをOCRし、target_dirに .json と _text.pdf を出力する。
+
+    convert_PDF2TXT.sh 相当の処理本体。CLI(main)とWebアプリの両方から呼ばれる。
+    """
+    venv_python, ndlocr_script, resolved_device = _resolve_ocr_runner(device)
+
     target_dir.mkdir(parents=True, exist_ok=True)
     subprocess.run(
         [
@@ -57,7 +63,29 @@ def run_ocr(source_dir: Path, target_dir: Path, device: str | None = None) -> No
             str(ndlocr_script),
             "--sourcedir", str(source_dir),
             "--output", str(target_dir),
-            "--device", device or detect_device(),
+            "--device", resolved_device,
+            "--json-only",
+        ],
+        check=True,
+    )
+
+
+def run_one_ocr(pdf_path: Path, target_dir: Path, device: str | None = None) -> None:
+    """pdf_path（1件のPDFファイル）のみをOCRし、target_dirに .json と _text.pdf を出力する。
+
+    run_ocr()と異なりディレクトリ内の他のPDFには触れない。1件だけ処理したい
+    Webアプリのアップロード時など、既存の出力を不要に再生成したくない場合に使う。
+    """
+    venv_python, ndlocr_script, resolved_device = _resolve_ocr_runner(device)
+
+    target_dir.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [
+            str(venv_python),
+            str(ndlocr_script),
+            "--sourcepdf", str(pdf_path),
+            "--output", str(target_dir),
+            "--device", resolved_device,
             "--json-only",
         ],
         check=True,

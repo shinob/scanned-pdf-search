@@ -17,6 +17,7 @@ PDFSearch/
 ├── templates/              # Webアプリ用HTMLテンプレート
 ├── requirements.txt        # Webアプリの依存関係（Flask）
 ├── SETUP.md              # 環境構築手順（Python仮想環境・NDLOCR-Lite導入）
+├── API_USAGE.md           # /api/ 配下のJSON API利用ガイド（AIエージェント向け）
 ├── ndlocr-lite/           # OCRエンジン本体（gitignore対象、SETUP.mdの手順でclone）
 ├── .venv/                 # Python仮想環境（gitignore対象）
 ├── PDF/
@@ -78,7 +79,7 @@ Windowsの場合は手動セットアップが必要。手順は [SETUP.md](./SE
 
 ## Webアプリ
 
-CLIとは別に、ブラウザからPDFのアップロード・閲覧・検索ができるFlask製のWebアプリも用意している（`app.py`）。内部では `convert_PDF2TXT.py` の `run_ocr()` と `search_PDF.py` の `iter_matches()` をそのまま再利用しており、CLIと同じロジックで動作する。
+CLIとは別に、ブラウザからPDFのアップロード・閲覧・検索ができるFlask製のWebアプリも用意している（`app.py`）。内部では `convert_PDF2TXT.py` の `run_one_ocr()` と `search_PDF.py` の `iter_matches()` をそのまま再利用しており、CLIと同じロジックで動作する。
 
 ```bash
 source .venv/bin/activate        # Mac/Linux（Windowsは .venv\Scripts\activate）
@@ -88,6 +89,22 @@ python app.py
 
 起動後、ブラウザで `http://127.0.0.1:8000` を開く。`127.0.0.1`（localhost）限定で待ち受けており、他の端末からはアクセスできない設計。
 
+デバッグモード（コード変更時の自動リロード、エラー時のWerkzeugデバッガ）は既定で無効。開発中に有効化したい場合は環境変数で指定する。
+
+```bash
+FLASK_DEBUG=1 python app.py
+```
+
+アップロードサイズの上限は既定10MB（リクエスト全体のサイズ）。変更したい場合は環境変数で指定する。
+
+```bash
+MAX_UPLOAD_MB=30 python app.py
+```
+
 - 日付ごとにPDFをアップロードすると、その場でOCRが実行される（`PDF/<日付>/` に保存され、`PDF-ocr/<日付>/` に `.json` と `_text.pdf` が生成される）
 - 検索画面で文字列検索すると、ヒットした文書が一覧表示され（同一文書内の複数ヒットは1件に集約）、`_text.pdf` をブラウザ内で直接閲覧できる
+
+### API（AIエージェント向け）
+
+同じ処理を `/api/` 配下のJSON APIとしても利用できる（一覧取得・アップロード＋OCR・検索・PDF取得）。使い方は [API_USAGE.md](./API_USAGE.md) を参照。
 
